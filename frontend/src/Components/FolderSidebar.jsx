@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-    CheckIcon, ChevronsLeftIcon, ChevronsRightIcon, FolderIcon, FolderPlusIcon, NotebookIcon, PencilIcon, Trash2Icon, XIcon,
+    CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsLeftIcon, ChevronsRightIcon, FolderIcon, FolderPlusIcon, NotebookIcon, PencilIcon, Trash2Icon, XIcon,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../lib/axios";
@@ -8,10 +8,12 @@ import api from "../lib/axios";
 // remember open/closed between visits (storage can be blocked, so guard it)
 const readOpen = () => {
     try {
-        return localStorage.getItem("sidebarOpen") !== "false";
+        const saved = localStorage.getItem("sidebarOpen");
+        if (saved !== null) return saved === "true";
     } catch {
-        return true;
+        /* ignore */
     }
+    return window.innerWidth >= 1024; // first visit: open on desktop, closed on phones
 };
 
 const FolderSidebar = ({ folders, selected, onSelect, onFoldersChanged, noteCount }) => {
@@ -93,14 +95,13 @@ const FolderSidebar = ({ folders, selected, onSelect, onFoldersChanged, noteCoun
 
     return (
         <aside className={`card bg-base-100 h-fit transition-all duration-300 lg:sticky lg:top-6 ${open ? "lg:w-64" : "lg:w-[72px]"}`}>
-            <div className={`card-body gap-3 ${open ? "p-4" : "p-2 items-center"}`}>
+            <div className={`card-body gap-3 ${open ? "p-4" : "p-4 lg:p-2 lg:items-center"}`}>
                 {/* header: title + open/close button */}
-                <div className={`flex items-center w-full ${open ? "justify-between" : "justify-center"}`}>
-                    {open && (
-                        <h2 className="text-2xl leading-none">
-                            My Notes <span className="font-sans text-sm font-semibold align-middle">({noteCount})</span>
-                        </h2>
-                    )}
+                <div className={`flex items-center justify-between w-full ${open ? "" : "lg:justify-center"}`}>
+                    {/* closed: phones still show the title, desktop shows only the icon strip */}
+                    <h2 className={`text-2xl leading-none ${open ? "" : "lg:hidden"}`}>
+                        My Notes <span className="font-sans text-sm font-semibold align-middle">({noteCount})</span>
+                    </h2>
                     <button
                         onClick={toggle}
                         className="btn btn-sm btn-square btn-outline"
@@ -108,84 +109,89 @@ const FolderSidebar = ({ folders, selected, onSelect, onFoldersChanged, noteCoun
                         aria-label={open ? "Close sidebar" : "Open sidebar"}
                         aria-expanded={open}
                     >
-                        {open ? <ChevronsLeftIcon className="size-4" /> : <ChevronsRightIcon className="size-4" />}
+                        {/* phones: up/down arrow, desktop: left/right arrow */}
+                        {open ? <ChevronUpIcon className="size-4 lg:hidden" /> : <ChevronDownIcon className="size-4 lg:hidden" />}
+                        {open ? <ChevronsLeftIcon className="size-4 hidden lg:block" /> : <ChevronsRightIcon className="size-4 hidden lg:block" />}
                     </button>
                 </div>
 
-                <ul className="w-full space-y-1">
-                    <Item value="" icon={NotebookIcon} label="All notes" />
-                </ul>
+                {/* closed on phones: hide everything below the title */}
+                <div className={open ? "contents" : "hidden lg:contents"}>
+                    <ul className="w-full space-y-1">
+                        <Item value="" icon={NotebookIcon} label="All notes" />
+                    </ul>
 
-                <div className="w-full border-t-2 border-dashed border-black" />
+                    <div className="w-full border-t-2 border-dashed border-black" />
 
-                {open && (
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-base-content/60">My folders</p>
-                )}
-
-                <ul className="w-full space-y-1 max-h-[45vh] overflow-y-auto">
-                    {open && folders.length === 0 && (
-                        <li className="text-sm text-base-content/60">No folders yet. Create one below.</li>
+                    {open && (
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-base-content/60">My folders</p>
                     )}
 
-                    {folders.map((folder) =>
-                        editingId === folder._id && open ? (
-                            <li key={folder._id}>
-                                <form onSubmit={(e) => handleRename(e, folder._id)} className="flex gap-1">
-                                    <input
-                                        className="input input-sm w-full"
-                                        value={editName}
-                                        maxLength={40}
-                                        autoFocus
-                                        onChange={(e) => setEditName(e.target.value)}
-                                    />
-                                    <button type="submit" className="btn btn-ghost btn-sm btn-square" title="Save">
-                                        <CheckIcon className="size-4" />
-                                    </button>
-                                    <button type="button" className="btn btn-ghost btn-sm btn-square" title="Cancel" onClick={() => setEditingId(null)}>
-                                        <XIcon className="size-4" />
-                                    </button>
-                                </form>
-                            </li>
-                        ) : (
-                            <li key={folder._id} className={rowClass(folder._id)}>
-                                <button className="flex items-center gap-3 grow min-w-0 text-left" onClick={() => onSelect(folder._id)} title={folder.name}>
-                                    <FolderIcon className="size-5 shrink-0" />
-                                    {open && <span className="truncate">{folder.name}</span>}
-                                </button>
-                                {open && (
-                                    // edit/delete appear on hover on desktop, always visible on phones
-                                    <span className="flex shrink-0 lg:hidden lg:group-hover:flex lg:group-focus-within:flex">
-                                        <button className="btn btn-ghost btn-xs" onClick={() => startRename(folder)} title="Rename">
-                                            <PencilIcon className="size-3.5" />
-                                        </button>
-                                        <button className="btn btn-ghost btn-xs text-error" onClick={() => handleDelete(folder)} title="Delete">
-                                            <Trash2Icon className="size-3.5" />
-                                        </button>
-                                    </span>
-                                )}
-                            </li>
-                        )
-                    )}
-                </ul>
+                    <ul className="w-full space-y-1 max-h-[45vh] overflow-y-auto">
+                        {open && folders.length === 0 && (
+                            <li className="text-sm text-base-content/60">No folders yet. Create one below.</li>
+                        )}
 
-                {open ? (
-                    <form onSubmit={handleCreate} className="flex gap-2 w-full">
-                        <input
-                            className="input input-sm w-full"
-                            placeholder="New folder"
-                            value={newName}
-                            maxLength={40}
-                            onChange={(e) => setNewName(e.target.value)}
-                        />
-                        <button type="submit" className="btn btn-primary btn-sm btn-square" title="Create folder">
+                        {folders.map((folder) =>
+                            editingId === folder._id && open ? (
+                                <li key={folder._id}>
+                                    <form onSubmit={(e) => handleRename(e, folder._id)} className="flex gap-1">
+                                        <input
+                                            className="input input-sm w-full"
+                                            value={editName}
+                                            maxLength={40}
+                                            autoFocus
+                                            onChange={(e) => setEditName(e.target.value)}
+                                        />
+                                        <button type="submit" className="btn btn-ghost btn-sm btn-square" title="Save">
+                                            <CheckIcon className="size-4" />
+                                        </button>
+                                        <button type="button" className="btn btn-ghost btn-sm btn-square" title="Cancel" onClick={() => setEditingId(null)}>
+                                            <XIcon className="size-4" />
+                                        </button>
+                                    </form>
+                                </li>
+                            ) : (
+                                <li key={folder._id} className={rowClass(folder._id)}>
+                                    <button className="flex items-center gap-3 grow min-w-0 text-left" onClick={() => onSelect(folder._id)} title={folder.name}>
+                                        <FolderIcon className="size-5 shrink-0" />
+                                        {open && <span className="truncate">{folder.name}</span>}
+                                    </button>
+                                    {open && (
+                                        // edit/delete appear on hover on desktop, always visible on phones
+                                        <span className="flex shrink-0 lg:hidden lg:group-hover:flex lg:group-focus-within:flex">
+                                            <button className="btn btn-ghost btn-xs" onClick={() => startRename(folder)} title="Rename">
+                                                <PencilIcon className="size-3.5" />
+                                            </button>
+                                            <button className="btn btn-ghost btn-xs text-error" onClick={() => handleDelete(folder)} title="Delete">
+                                                <Trash2Icon className="size-3.5" />
+                                            </button>
+                                        </span>
+                                    )}
+                                </li>
+                            )
+                        )}
+                    </ul>
+
+                    {open ? (
+                        <form onSubmit={handleCreate} className="flex gap-2 w-full">
+                            <input
+                                className="input input-sm w-full"
+                                placeholder="New folder"
+                                value={newName}
+                                maxLength={40}
+                                onChange={(e) => setNewName(e.target.value)}
+                            />
+                            <button type="submit" className="btn btn-primary btn-sm btn-square" title="Create folder">
+                                <FolderPlusIcon className="size-4" />
+                            </button>
+                        </form>
+                    ) : (
+                        <button onClick={toggle} className="btn btn-primary btn-sm btn-square" title="New folder">
                             <FolderPlusIcon className="size-4" />
                         </button>
-                    </form>
-                ) : (
-                    <button onClick={toggle} className="btn btn-primary btn-sm btn-square" title="New folder">
-                        <FolderPlusIcon className="size-4" />
-                    </button>
-                )}
+                    )}
+                </div>
             </div>
         </aside>
     );

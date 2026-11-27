@@ -11,8 +11,8 @@ const NoteFilters = ({ filters, tags, onChange }) => {
         return () => clearTimeout(timer);
     }, [searchText]); // eslint-disable-line react-hooks/exhaustive-deps
     return (
-        <div className="flex flex-col md:flex-row gap-2 mb-6">
-            <label className="input input-bordered flex items-center gap-2 grow">
+        <div className="grid grid-cols-2 md:flex gap-2 mb-6">
+            <label className="input input-bordered flex items-center gap-2 grow col-span-2">
                 <SearchIcon className="size-4 opacity-60" />
                 <input
                     type="text"
@@ -22,7 +22,7 @@ const NoteFilters = ({ filters, tags, onChange }) => {
                     onChange={(e) => setSearchText(e.target.value)}
                 />
             </label>
-            <select className="select select-bordered" value={filters.tag} onChange={(e) => onChange({
+            <select className="select select-bordered col-span-2 md:col-span-1" value={filters.tag} onChange={(e) => onChange({
                 tag: e.target.value
             })}>
                 <option value="">All tags</option>
@@ -30,13 +30,13 @@ const NoteFilters = ({ filters, tags, onChange }) => {
                     <option key={tag} value={tag}>#{tag}</option>
                 ))}
             </select>
-            <select className="select select-bordered" value={filters.pinned} onChange={(e) =>
+            <select className="select select-bordered min-w-0 pl-3 pr-8 md:pl-4 md:pr-10" value={filters.pinned} onChange={(e) =>
                 onChange({ pinned: e.target.value })}>
                 <option value="">Pinned + unpinned</option>
                 <option value="true">Pinned only</option>
                 <option value="false">Unpinned only</option>
             </select>
-            <select className="select select-bordered" value={filters.sort} onChange={(e) =>
+            <select className="select select-bordered min-w-0 pl-3 pr-8 md:pl-4 md:pr-10" value={filters.sort} onChange={(e) =>
                 onChange({ sort: e.target.value })}>
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
