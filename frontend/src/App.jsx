@@ -16,9 +16,9 @@ const App = () => {
     return (
         <>
             <Shapes />
-            <div className="relative z-10"></div>
-            {!hideNavbar && <Navbar />}
-            <div>
+            {/* everything inside this div sits above the background shapes */}
+            <div className="relative z-10">
+                {!hideNavbar && <Navbar />}
                 <Routes>
                     <Route path="/" element={<Navigate to="/login" />} />
                     <Route path="/login" element={<LoginPage />} />
